@@ -14,7 +14,7 @@ const result = await prettier.format(".card { width: 1px; color: red; }", {
 });
 ```
 
-Standalone requires explicit plugins: the native PostCSS plugin supplies the printer, and the sorter comes last to replace its SCSS parser. Pass configuration values directly; standalone does not discover configuration or ignore files. Both safety modes, aliases and presets use the same public options as Node.js.
+Load the native PostCSS plugin first for its printer, then the sorter. For plain CSS, pass `parser: "css"` and `grundyScssSorterCss: true`. Standalone does not discover configuration or ignore files. Both safety modes, aliases and presets use the same public options as Node.js.
 
 ## Source maps
 

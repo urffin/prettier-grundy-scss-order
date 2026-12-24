@@ -7,6 +7,13 @@ import { presets, defaultPreset } from "prettier-grundy-scss-order/presets";
 const pkg = JSON.parse(await readFile(new URL("./node_modules/prettier-grundy-scss-order/package.json", import.meta.url)));
 assert.equal(pkg.version, process.env.SCSS_PACKAGE_VERSION);
 assert.ok(defaultPreset.groups.decl);
+const css = ".a{width:1px;color:red}";
+const cssOptions = { filepath: "example.css", plugins: ["prettier-grundy-scss-order"] };
+assert.equal(await prettier.format(css, cssOptions), await prettier.format(css, { parser: "css" }));
+assert.equal(
+    await prettier.format(css, { ...cssOptions, grundyScssSorterCss: true }),
+    ".a {\n  color: red;\n  width: 1px;\n}\n"
+);
 const source = ".a { /* leading */ margin-top: 1px; margin: 0; // tail\n color: red; }";
 for (const preset of Object.keys(presets)) {
     for (const safety of ["strict", "loose", "conservative", "structural"]) {

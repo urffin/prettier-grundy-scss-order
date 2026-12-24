@@ -45,6 +45,12 @@ export async function browserCases() {
         "unrelated-annotation": base + "\n/*# sourceURL=unrelated.scss */"
     }))
         add(id, source);
+    add(
+        "css/nesting",
+        "@layer base, theme; .a {width:1px;color:red; @media (width > 1px) {margin-top:1px;margin:0} --x:0;}",
+        {},
+        { parser: "css", grundyScssSorterCss: true }
+    );
     for (const withRoot of [false, true])
         for (const split of [false, true])
             add(

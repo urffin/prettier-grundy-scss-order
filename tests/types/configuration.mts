@@ -9,6 +9,7 @@ const groups: Groups = {
     prefix: { startsWith: "font", order: "alphabetical" }
 };
 const options: PrettierGrundyScssOptions = {
+    grundyScssSorterCss: true,
     grundyScssSorterPreset: "pepelsbey",
     grundyScssSorterGroups: JSON.stringify(groups),
     grundyScssSorterWithRoot: false,

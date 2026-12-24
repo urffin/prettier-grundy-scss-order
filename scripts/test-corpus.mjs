@@ -2,14 +2,17 @@ import { writeFile } from "node:fs/promises";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import prettier from "prettier";
+import postcss from "postcss";
 import scss from "postcss-scss";
 import plugin from "../src/index.mjs";
 import { createProcessorPlugin } from "./processor-reference.mjs";
 import { corpusManifest, corpusSources, corpusPath, projectDigest } from "./corpus.mjs";
 
 const args = process.argv.slice(2);
+const css = args[0] === "--css";
+if (css) args.shift();
 if (args.length && (args.length !== 2 || args[0] !== "--output"))
-    throw new Error("Usage: npm run test:corpus -- [--output FILE]");
+    throw new Error("Usage: npm run test:corpus -- [--css] [--output FILE]");
 const manifest = corpusManifest(),
     processor = createProcessorPlugin(),
     presets = ["default", "csscomb", "csscomb-yandex", "csscomb-zen", "pepelsbey"];
@@ -27,7 +30,7 @@ function inventory(source) {
         const next = node.type === "root" ? context : context.concat([own]);
         for (const child of node.nodes ?? []) visit(child, next);
     }
-    visit(scss.parse(source), []);
+    visit(css ? postcss.parse(source) : scss.parse(source), []);
     return records.sort();
 }
 function diskFiles(root, relative = "") {
@@ -42,6 +45,7 @@ function diskFiles(root, relative = "") {
 }
 const report = {
     schemaVersion: 1,
+    ...(css && { parser: "css" }),
     corpus: manifest.projects.map(p => ({ id: p.id, revision: p.revision, digest: p.digest, files: p.files.length })),
     files: 0,
     cases: 0,
@@ -54,8 +58,9 @@ for (const project of manifest.projects) {
     const stored = diskFiles(path.dirname(corpusPath(project.id, "placeholder")));
     if (JSON.stringify(stored) !== JSON.stringify(project.files.map(f => f.path).sort()))
         throw new Error(`Unmanifested or missing files: ${project.id}`);
-    for (const file of sources) {
-        const common = { parser: "scss", printWidth: 100, endOfLine: "lf" };
+    const selected = css ? sources.filter(file => file.path.endsWith(".css")) : sources;
+    for (const file of selected) {
+        const common = { parser: css ? "css" : "scss", printWidth: 100, endOfLine: "lf" };
         const before = inventory(await prettier.format(file.source, { ...common, plugins: [] }));
         report.files++;
         for (const preset of presets)
@@ -64,6 +69,7 @@ for (const project of manifest.projects) {
                     const options = {
                         ...common,
                         plugins: [plugin],
+                        ...(css && { grundyScssSorterCss: true }),
                         grundyScssSorterPreset: preset,
                         grundyScssSorterSafety: safety,
                         grundyScssSorterSplitGroup: split
@@ -93,9 +99,9 @@ for (const project of manifest.projects) {
                     }
                 }
     }
-    process.stderr.write(`Corpus ${project.id}: ${sources.length} files, ${report.failures.length} failures\n`);
+    process.stderr.write(`Corpus ${project.id}: ${selected.length} files, ${report.failures.length} failures\n`);
 }
-report.valid = report.failures.length === 0;
+report.valid = report.cases > 0 && report.failures.length === 0;
 if (args.length) await writeFile(path.resolve(args[1]), JSON.stringify(report, null, 2) + "\n");
 console.log(JSON.stringify(report, null, 2));
 if (!report.valid) process.exitCode = 1;

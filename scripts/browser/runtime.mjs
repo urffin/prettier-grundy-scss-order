@@ -1,35 +1,37 @@
 // Shared by the actual browser bundle and the independent Node.js reference.
 // Only this test wrapper observes internals; published production code is unchanged.
 export function createBrowserRuntime({ prettier, native, plugin, postcss, scss, resolveConfiguration, grundyPropSorter }) {
+    function processorParser(parser, syntax) {
+        return {
+            ...plugin.parsers[parser],
+            async parse(text, options) {
+                const sorter = grundyPropSorter(await resolveConfiguration(options));
+                const root = syntax.parse(text, { from: undefined });
+                const result = await postcss([sorter]).process(root, { from: undefined, syntax });
+                options.originalText = result.css;
+                return native.parsers[parser].parse(result.css, options);
+            }
+        };
+    }
     const processor = {
         ...plugin,
-        parsers: {
-            scss: {
-                ...plugin.parsers.scss,
-                async parse(text, options) {
-                    const sorter = grundyPropSorter(await resolveConfiguration(options));
-                    const root = scss.parse(text, { from: undefined });
-                    const result = await postcss([sorter]).process(root, { from: undefined, syntax: scss });
-                    options.originalText = result.css;
-                    return native.parsers.scss.parse(result.css, [options.parser], options);
-                }
-            }
-        }
+        parsers: { css: processorParser("css", postcss), scss: processorParser("scss", scss) }
     };
     async function probe(source, options, implementation) {
+        const syntax = options.parser === "css" ? postcss : scss;
         const originalProcess = postcss.Processor.prototype.process;
-        const originalParse = scss.parse;
+        const originalParse = syntax.parse;
         const calls = { parses: 0, processes: 0 };
         postcss.Processor.prototype.process = function (...args) {
             calls.processes++;
             return originalProcess.apply(this, args);
         };
-        scss.parse = function (...args) {
+        syntax.parse = function (...args) {
             calls.parses++;
             return originalParse.apply(this, args);
         };
         try {
-            const output = await prettier.format(source, { ...options, parser: "scss", plugins: [native, implementation] });
+            const output = await prettier.format(source, { parser: "scss", ...options, plugins: [native, implementation] });
             return { output, calls };
         } catch (error) {
             return {
@@ -42,7 +44,7 @@ export function createBrowserRuntime({ prettier, native, plugin, postcss, scss, 
             };
         } finally {
             postcss.Processor.prototype.process = originalProcess;
-            scss.parse = originalParse;
+            syntax.parse = originalParse;
         }
     }
     return {

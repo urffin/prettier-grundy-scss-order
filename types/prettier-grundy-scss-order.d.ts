@@ -19,6 +19,8 @@ declare module "prettier-grundy-scss-order" {
         | "comment";
 
     export interface PrettierGrundyScssOptions {
+        /** Opt in to sorting adjacent declarations with Prettier's CSS parser. Defaults to false. */
+        grundyScssSorterCss?: boolean;
         /** Defaults to strict. Loose allows reordering that may change SCSS behavior. Legacy names remain aliases. */
         grundyScssSorterSafety?: "strict" | "loose" | "conservative" | "structural";
         /** Explicit value overrides the preset; otherwise inherits preset/default. */

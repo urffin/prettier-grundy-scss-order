@@ -79,6 +79,7 @@ export async function resolveConfiguration(options) {
     const explicitOrder = options.grundyScssSorterGroupsOrder;
     if (explicitOrder !== undefined) strings(explicitOrder, "grundyScssSorterGroupsOrder");
     return {
+        declarationsOnly: options.parser === "css",
         groups,
         presetGroups: preset?.groups,
         order: explicitOrder?.length ? explicitOrder : (preset?.order ?? defaults.order),

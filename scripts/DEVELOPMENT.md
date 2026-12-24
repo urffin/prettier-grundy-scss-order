@@ -14,6 +14,8 @@ The Node.js 24/Linux matrix also runs the [standalone browser smoke](BROWSER.md)
 
 Four additional runtime-dependency jobs cover the full minimum/latest cross-product of PostCSS and postcss-scss with locked Prettier. Each installs a fresh plugin tarball, verifies the resolved dependency graph and runs the same Node/browser smoke, including both modes, comments, direct/fallback and maps. Artifacts record exact versions, selection and installation lockfile. See the [selectors and JSON evidence](BROWSER.md#runtime-dependency-matrix).
 
+Run `npm run test:corpus -- --css --output css-corpus-results.json` to check only the pinned `.css` files through the CSS parser. CI includes this report alongside the full SCSS run in the `corpus-results` artifact.
+
 ## Benchmark
 
 `npm run benchmark` covers seven synthetic scenarios (independent/conflicting declarations, nested blocks, comments and if/else chains) and five real-file batches: `real-grundyjs`, `real-grundyjs-6f9645c`, `real-landos`, `real-falcon`, `real-eywa`. The pinned corpus contains 212 whole files, including the updated site snapshot (60 files: 58 CSS/two SCSS) and its unchanged archived baseline (53 files: 51 CSS/two SCSS). Each file is processed separately; measurements cover the entire project batch. Both `strict` and `loose` run by default. `sort` measures sorter construction and ordering on prepared ASTs, excluding parsing and serialization; `format` measures the complete `prettier.format` pipeline. Results for all files remain live through the final memory snapshot.

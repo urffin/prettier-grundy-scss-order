@@ -60,6 +60,7 @@ test("Browser case set covers pinned regressions, presets, modes, aliases and ma
     for (const c of cases.filter(c => c.aliasOf)) assert(cases.some(other => other.id === c.aliasOf));
     assert(cases.some(c => c.path.node === 1 && c.path.browser === 0));
     assert(cases.some(c => c.category === "map-error-policy"));
+    assert.equal(cases.filter(c => c.options.parser === "css" && c.options.grundyScssSorterCss).length, 10);
     assert.equal(parseBrowserArgs(["--serve"]).serve, true);
     assert.throws(() => parseBrowserArgs(["--output"]), /Missing value/);
     assert.throws(() => parseBrowserArgs(["--unknown"]), /Unknown argument/);

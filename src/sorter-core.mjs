@@ -224,8 +224,9 @@ function splitGroupsInternal(units, groupMap, groups, adapter) {
 }
 
 /**
- * Create an AST-independent SCSS sorter
+ * Create an AST-independent CSS or SCSS sorter
  * @param {Object} options - Plugin options
+ * @param {boolean} [options.declarationsOnly=false] - Keep rules and directives in place in both modes
  * @param {Groups} [options.groups={}] - Custom groups to merge with default groups
  * @param {string[]} [options.order] - Order of groups
  * @param {boolean} [options.withRoot=false] - Whether to sort at root level
@@ -237,6 +238,7 @@ function splitGroupsInternal(units, groupMap, groups, adapter) {
  */
 export function createSorter(
     {
+        declarationsOnly = false,
         groups = {},
         order = defaultOrder,
         withRoot = defaultWithRoot,
@@ -338,6 +340,18 @@ export function createSorter(
         return edges;
     }
 
+    /** @param {SortUnit} unit */
+    function isBoundary(unit) {
+        if (unit.ignored) return true;
+        // CSS rule order affects the cascade, layer creation and even syntax
+        // (@import, @namespace). Only reorder contiguous runs of declarations.
+        if (declarationsOnly) {
+            const type = adapter.groupType(unit.node);
+            return type !== "decl" && type !== "variable";
+        }
+        return safety === "strict" && unit.nodes.some(hasExecutionBoundary);
+    }
+
     /**
      * @param {object} container
      * @param {boolean} shouldSort
@@ -353,11 +367,7 @@ export function createSorter(
             // Check every branch of a collected if/else unit, not only its first node.
             let start = 0;
             for (let i = 0; i <= units.length; i++) {
-                if (
-                    i === units.length ||
-                    units[i].ignored ||
-                    (safety === "strict" && units[i].nodes.some(hasExecutionBoundary))
-                ) {
+                if (i === units.length || isBoundary(units[i])) {
                     const segment = units.slice(start, i);
                     const sorted =
                         safety === "strict" ?

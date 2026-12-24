@@ -54,6 +54,21 @@ Default group priority (for statements that may be reordered):
 
 Declarations inside the `decl` group are sorted alphabetically. By default, conflict constraints and execution boundaries limit reordering at the root level and inside nested rules. Explicitly select `loose` mode to allow your configured order across these boundaries.
 
+## Plain CSS
+
+To sort `.css` files too, enable the CSS parser integration in `prettier.config.mjs`:
+
+```js
+export default {
+    plugins: ["prettier-grundy-scss-order"],
+    grundyScssSorterCss: true
+};
+```
+
+Run `npx prettier --write "src/**/*.css"`. The CLI flag is `--grundy-scss-sorter-css`. To limit the setting to specific files, use Prettier's `overrides`.
+
+CSS uses the same presets, custom groups and spacing options. Both modes sort adjacent declarations, including custom properties, recursively inside blocks. Rules and at-rules keep their positions, even with `WithRoot` enabled. For example, a declaration cannot cross a nested `@media` block, and `@layer` statements keep their order. Within each run, `strict` protects known conflicts such as `margin-top` followed by `margin`. In `loose`, the configured order may change the result.
+
 ## Configuration
 
 Set options in your Prettier configuration:
@@ -79,6 +94,7 @@ export default {
 
 | Option                        | Description                                                                         | Without a preset    |
 | ----------------------------- | ----------------------------------------------------------------------------------- | ------------------- |
+| `grundyScssSorterCss`         | Enable declaration sorting with Prettier's `css` parser.                             | `false`             |
 | `grundyScssSorterSafety`      | `"strict"` preserves known dependencies; `"loose"` prioritizes configured ordering. | `"strict"`          |
 | `grundyScssSorterGroupsOrder` | Group priority; omitted or empty arrays inherit the preset order.                   | See the order above |
 | `grundyScssSorterWithRoot`    | Also sort root-level nodes.                                                         | `true`              |
@@ -90,7 +106,7 @@ export default {
 
 Requires Prettier `>=3.8.1 <4`. CI covers Node.js 22, 24 and 26 with the minimum and latest Prettier 3.x on Linux, plus Node.js 24 with the latest Prettier 3.x on Windows; see the exact matrix in the [development guide](scripts/DEVELOPMENT.md).
 
-The plugin registers only Prettier’s `scss` parser, selected automatically for `.scss` files. It does not replace the `css`, `less` or indented Sass parsers. It sorts source code rather than compiling Sass.
+The plugin registers Prettier’s `scss` and `css` parsers. SCSS sorting is always active. By default CSS passes straight to Prettier's native parser. Enabling CSS uses PostCSS for sorting and leaves SCSS settings unchanged. The plugin does not compile Sass or handle Less or indented Sass.
 
 For browser bundles with Prettier standalone, load the native PostCSS printer before this plugin and honor package `browser` mappings. See the [browser setup and smoke check](scripts/BROWSER.md), including differences in source-map handling between Node.js and browsers.
 

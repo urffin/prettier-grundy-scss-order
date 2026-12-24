@@ -176,23 +176,23 @@ export function instrument(source, file, mode) {
         if (file === "index.mjs") {
             source = replace(
                 source,
-                "const root = postcssScss.parse(text, { from: undefined });",
-                "const root = __profile.measure('postcssParse', () => postcssScss.parse(text, { from: undefined }));"
+                "const root = syntax.parse(text, { from: undefined });",
+                "const root = __profile.measure('postcssParse', () => syntax.parse(text, { from: undefined }));"
             );
             source = replace(
                 source,
-                "sortedCss = root.toString(postcssScss.stringify);",
-                "sortedCss = __profile.measure('postcssSerialize', () => root.toString(postcssScss.stringify));"
+                "sortedCss = root.toString(syntax.stringify);",
+                "sortedCss = __profile.measure('postcssSerialize', () => root.toString(syntax.stringify));"
             );
             source = replace(
                 source,
-                "syntax: postcssScss",
-                "syntax: { parse: (...args) => __profile.measure('postcssParse', () => postcssScss.parse(...args)), stringify: (...args) => __profile.measure('postcssSerialize', () => postcssScss.stringify(...args)) }"
+                "from: undefined, syntax }",
+                "from: undefined, syntax: { parse: (...args) => __profile.measure('postcssParse', () => syntax.parse(...args)), stringify: (...args) => __profile.measure('postcssSerialize', () => syntax.stringify(...args)) } }"
             );
             source = replace(
                 source,
-                "return prettierPostcss.parsers[options.parser].parse(sortedCss, [options.parser], options);",
-                "return await __profile.async('prettierParse', () => prettierPostcss.parsers[options.parser].parse(sortedCss, [options.parser], options));"
+                "return prettierPostcss.parsers[options.parser].parse(sortedCss, options);",
+                "return await __profile.async('prettierParse', () => prettierPostcss.parsers[options.parser].parse(sortedCss, options));"
             );
         }
         source = wrapFunctions(source, selected);

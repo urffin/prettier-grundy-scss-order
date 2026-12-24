@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in plain CSS sorting with `grundyScssSorterCss: true`. Both safety modes keep CSS rules and at-rules in place and sort adjacent declarations inside each block. Existing SCSS configuration and defaults are unchanged. Add separate native CSS corpus checks.
+
 - Group browser smoke tooling under `scripts/browser/`, retaining `scripts/test-browser.mjs` as the CLI/programmatic entry point. Preserve commands, report schemas, evidence paths and CI artifact names.
 
 - Classify five Sass parser migration blockers against upstream work: distinguish syntax/comment-loss candidates from ignore/trivia adapter requirements. Add a standalone reproduction collector and three unpublished issue drafts. Keep the production parser and readiness gate unchanged.

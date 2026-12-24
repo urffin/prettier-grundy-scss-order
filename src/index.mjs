@@ -9,16 +9,19 @@ import { resolveConfiguration } from "./configuration.mjs";
  */
 
 /**
- * Parse and sort SCSS text using the grundy sorter
- * @param {string} text - The SCSS text to parse and sort
- * @param {PrettierGrundyScssOptions} options - The options for sorting
+ * @param {string} text - CSS or SCSS source
+ * @param {PrettierGrundyScssOptions & import('prettier').ParserOptions} options
  * @returns {Promise<import('prettier').AST>} - The parsed AST
  */
 async function grundyParseSorter(text, options) {
+    const css = options.parser === "css";
+    if (css && !options.grundyScssSorterCss) return prettierPostcss.parsers.css.parse(text, options);
+
+    const syntax = css ? postcss : postcssScss;
     const configuration = await resolveConfiguration(options);
-    // Construct first: invalid configuration must still fail before SCSS parsing.
+    // Validate the configuration before parsing either syntax.
     const sorter = grundyPropSorter(configuration);
-    const root = postcssScss.parse(text, { from: undefined });
+    const root = syntax.parse(text, { from: undefined });
     let sortedCss;
     // Processor also removes/regenerates source-map annotations, including a
     // missing external map whose annotation must be removed from the root.
@@ -26,17 +29,23 @@ async function grundyParseSorter(text, options) {
         root.source.input.map ||
         root.nodes.some(node => node.type === "comment" && node.text.startsWith("# sourceMappingURL="))
     ) {
-        const processed = await postcss([sorter]).process(root, { from: undefined, syntax: postcssScss });
+        const processed = await postcss([sorter]).process(root, { from: undefined, syntax });
         sortedCss = processed.css;
     } else {
         sorter.OnceExit(root);
-        sortedCss = root.toString(postcssScss.stringify);
+        sortedCss = root.toString(syntax.stringify);
     }
     options.originalText = sortedCss;
-    return prettierPostcss.parsers[options.parser].parse(sortedCss, [options.parser], options);
+    return prettierPostcss.parsers[options.parser].parse(sortedCss, options);
 }
 
 export const options = {
+    grundyScssSorterCss: {
+        type: "boolean",
+        category: "grundy-scss-declaration-sorter",
+        description: "Sort adjacent declarations when using Prettier's CSS parser",
+        default: false
+    },
     grundyScssSorterSafety: {
         type: "choice",
         category: "grundy-scss-declaration-sorter",
@@ -82,6 +91,10 @@ export const options = {
 };
 
 export const parsers = {
+    css: {
+        ...prettierPostcss.parsers.css,
+        parse: grundyParseSorter
+    },
     scss: {
         ...prettierPostcss.parsers.scss,
         parse: grundyParseSorter

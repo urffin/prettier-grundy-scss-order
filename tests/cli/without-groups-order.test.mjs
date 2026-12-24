@@ -22,6 +22,14 @@ test("Should format non-SCSS files when groups order is not configured", async (
     assert.match(stdout, /All matched files use Prettier code style/);
 });
 
+test("CLI can opt in to sorting .css files without overriding the parser", async () => {
+    const args = [prettierCli, "--no-config", "--plugin", "./src/index.mjs", "--stdin-filepath", "example.css"];
+    const result = execFileAsync(process.execPath, [...args, "--grundy-scss-sorter-css"], { cwd: rootDirectory });
+    result.child.stdin.end(".a { width: 1px; color: red; }");
+    const { stdout } = await result;
+    assert.is(stdout, ".a {\n  color: red;\n  width: 1px;\n}\n");
+});
+
 test("CLI honours preset defaults and explicit root overrides", async () => {
     const args = [
         prettierCli,
