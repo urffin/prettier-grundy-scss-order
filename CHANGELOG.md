@@ -2,20 +2,26 @@
 
 ## Unreleased
 
-- Add opt-in plain CSS sorting with `grundyScssSorterCss: true`. Both safety modes keep CSS rules and at-rules in place and sort adjacent declarations inside each block. Existing SCSS configuration and defaults are unchanged. Add separate native CSS corpus checks.
+## 0.5.0 — 2026-12-25
 
-- Group browser smoke tooling under `scripts/browser/`, retaining `scripts/test-browser.mjs` as the CLI/programmatic entry point. Preserve commands, report schemas, evidence paths and CI artifact names.
+You can now sort declarations in plain CSS files. Set `grundyScssSorterCss: true` in your Prettier configuration or use `--grundy-scss-sorter-css` on the command line.
 
-- Classify five Sass parser migration blockers against upstream work: distinguish syntax/comment-loss candidates from ignore/trivia adapter requirements. Add a standalone reproduction collector and three unpublished issue drafts. Keep the production parser and readiness gate unchanged.
+```js
+export default {
+    plugins: ["prettier-grundy-scss-order"],
+    grundyScssSorterCss: true
+};
+```
 
-- Add a blocking CI matrix for all minimum/latest combinations of supported PostCSS and postcss-scss, using fresh tarball consumers and the existing Node/standalone browser smoke. Verify both modes, comments/ignore, direct/fallback and map policy; record exact versions, dependency selection, integrity and installation lockfiles in JSON artifacts. Add offline regression tests. Runtime code, dependency ranges, repository lockfile and defaults are unchanged.
+CSS sorting is off by default. Existing SCSS projects need no configuration changes. The plugin registers both the `scss` and `css` parsers and delegates CSS to Prettier's native parser when the option is off.
 
-- Add a separate manual/weekly Sass parser readiness workflow with exact-version selection, npm-latest polling on Mondays, downloadable JSON and job summaries. Measured blockers remain informational; setup/execution errors fail the job. Bootstrap evidence is prepared before dependency installation. Add offline workflow regression tests; production parsing and dependencies remain unchanged.
+- Use the same presets, custom groups and spacing options for CSS and SCSS. CSS sorting applies to adjacent declarations, including custom properties, inside each block. Rules and at-rules keep their positions in both safety modes, including nested rules, `@media` blocks and `@layer` statements.
+- The default `strict` mode preserves the order of known conflicts such as `margin-top` followed by `margin`. In `loose` mode, configured ordering can change the cascade.
+- CSS uses PostCSS. SCSS continues to use `postcss-scss`. Runtime dependencies and the supported Prettier range are unchanged. TypeScript declarations include the new option.
 
-- Add an opt-in exact-version `sass-parser` readiness probe with isolated installation/worker, six minimal fixtures, JSON evidence and offline regression tests. Distinguish measured blockers from infrastructure failures and reserve migration approval for a later full-corpus/adapter/browser investigation. Production parsing and dependencies are unchanged.
+The [CSS integration checks](https://github.com/urffin/prettier-grundy-scss-order/actions/runs/51677653462) covered 2,180 cases across 109 CSS files from two pinned snapshots, five presets, both safety modes and both group spacing settings. All cases passed repeat formatting and matched the PostCSS Processor reference. The full SCSS check passed all 4,240 cases.
 
-- Add a browser smoke check against Node.js using Prettier standalone, all presets and both safety modes. Verify comment/ignore fixtures, idempotence, direct/Processor fallback calls and configuration diagnostics. CI tests the minimum and latest Prettier 3.x on Chromium and uploads JSON reports. Build tooling is development-only; runtime code and defaults are unchanged.
-- Document the browser's PostCSS source-map policy: maps are not decoded or regenerated under its browser remaps. Annotation retention follows the installed Processor version; matching sorted CSS does not establish source-map accuracy.
+CI now compares Prettier standalone in Chromium with Node.js and covers minimum and latest supported PostCSS and `postcss-scss` versions. Weekly `sass-parser` readiness checks remain informational.
 
 ## 0.4.8 — 2026-11-16
 

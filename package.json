@@ -1,6 +1,6 @@
 {
     "name": "prettier-grundy-scss-order",
-    "version": "0.4.8",
+    "version": "0.5.0",
     "description": "Prettier plugin for sorting SCSS and CSS declarations",
     "main": "./src/index.mjs",
     "exports": {
